@@ -1,0 +1,79 @@
+name: EXP macOS Intel Probe
+
+on:
+  push:
+    branches:
+      - exp/macos-intel-ci
+    paths:
+      - '.github/workflows/exp-macos-intel-probe.yml'
+
+jobs:
+  probe:
+    name: Probe (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel, macos-15]
+
+    env:
+      FORMULAE: llvm cmake git wget gnupg ca-certificates pyenv openssl ruby@3.2 node@22 libgit2@1.8 curl wasmtime openjdk@17 libffi llvm@17 gnucobol go luajit dwarfutils libelf
+
+    steps:
+      - name: System
+        run: |
+          sw_vers
+          uname -m
+          echo "cpus=$(sysctl -n hw.ncpu) mem_bytes=$(sysctl -n hw.memsize)"
+          df -h /
+          brew --version
+          brew config
+
+      - name: Preinstalled tools
+        run: |
+          for t in node npm java go ruby python3 cmake clang git wget gpg; do
+            echo "== $t"; which -a $t || true; $t --version 2>&1 | head -1 || true
+          done
+          echo "== RUNNER_TOOL_CACHE=$RUNNER_TOOL_CACHE"
+          ls "$RUNNER_TOOL_CACHE" || true
+          for d in "$RUNNER_TOOL_CACHE"/*; do echo "-- $d"; ls "$d" || true; done
+
+      - name: Preinstalled brew formulae
+        run: |
+          brew list --formula --versions | tee brew-list.txt | wc -l
+          echo "== wanted formulae already installed:"
+          for f in $FORMULAE; do grep -E "^$f " brew-list.txt || echo "$f (not installed)"; done
+          echo "== outdated among installed (would be upgraded and rebuilt by brew install):"
+          brew outdated --formula --verbose || true
+
+      - name: Python framework conflict files
+        run: |
+          ls /Library/Frameworks/Python.framework/Versions || true
+          ls -la /usr/local/bin | grep -E "idle3|pip3|pydoc3|python3" || true
+
+      - name: Bottle availability on this runner
+        run: |
+          brew ruby -e '
+            tag = Utils::Bottles.tag
+            puts "bottle tag of this runner: #{tag}"
+            names = ENV.fetch("FORMULAE").split
+            all = {}
+            names.each do |n|
+              f = Formula[n]
+              all[f.full_name] = f
+              f.recursive_dependencies.each { |d| df = d.to_formula; all[df.full_name] ||= df }
+            end
+            all.keys.sort.each do |n|
+              f = all[n]
+              top = names.include?(n) ? "TOP " : "    "
+              puts "#{top}#{n} #{f.pkg_version} bottled=#{f.bottled?} installed=#{f.any_version_installed?} outdated=#{f.outdated?}"
+            end
+          '
+
+      - name: Dry run of the base install
+        run: |
+          brew install --dry-run llvm cmake git wget gnupg ca-certificates || true
+          echo "== with HOMEBREW_NO_INSTALL_UPGRADE=1"
+          HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --dry-run llvm cmake git wget gnupg ca-certificates || true
