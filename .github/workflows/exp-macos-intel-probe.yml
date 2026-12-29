@@ -1,6 +1,7 @@
 name: EXP macOS Intel Probe
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - exp/macos-intel-ci
