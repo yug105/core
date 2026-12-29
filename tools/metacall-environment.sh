@@ -162,7 +162,7 @@ sub_base(){
 			$SUDO_CMD apk add --no-cache g++ make git cmake wget gnupg ca-certificates
 		fi
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
-		brew install llvm cmake git wget gnupg ca-certificates
+		brew install cmake git wget gnupg ca-certificates
 	elif [ "${OPERATIVE_SYSTEM}" = "FreeBSD" ]; then
 		$SUDO_CMD pkg install -y cmake-core git gmake wget gnupg ca_root_nss
 
