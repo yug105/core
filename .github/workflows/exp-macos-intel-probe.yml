@@ -55,21 +55,27 @@ jobs:
           ls -la /usr/local/bin | grep -E "idle3|pip3|pydoc3|python3" || true
 
       - name: Bottle availability on this runner
+        continue-on-error: true
         run: |
+          echo "$FORMULAE" > /tmp/exp-formulae.txt
           brew ruby -e '
             tag = Utils::Bottles.tag
             puts "bottle tag of this runner: #{tag}"
-            names = ENV.fetch("FORMULAE").split
+            names = File.read("/tmp/exp-formulae.txt").split
             all = {}
             names.each do |n|
               f = Formula[n]
-              all[f.full_name] = f
-              f.recursive_dependencies.each { |d| df = d.to_formula; all[df.full_name] ||= df }
+              all[f.full_name] ||= [f, []]
+              f.recursive_dependencies.each do |d|
+                df = d.to_formula
+                all[df.full_name] ||= [df, []]
+                all[df.full_name][1] |= d.tags.map(&:to_s)
+              end
             end
             all.keys.sort.each do |n|
-              f = all[n]
+              f, tags = all[n]
               top = names.include?(n) ? "TOP " : "    "
-              puts "#{top}#{n} #{f.pkg_version} bottled=#{f.bottled?} installed=#{f.any_version_installed?} outdated=#{f.outdated?}"
+              puts "#{top}#{n} #{f.pkg_version} bottled=#{f.bottled?} installed=#{f.any_version_installed?} outdated=#{f.outdated?} tags=#{tags.join(",")}"
             end
           '
 
@@ -78,3 +84,5 @@ jobs:
           brew install --dry-run llvm cmake git wget gnupg ca-certificates || true
           echo "== with HOMEBREW_NO_INSTALL_UPGRADE=1"
           HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --dry-run llvm cmake git wget gnupg ca-certificates || true
+          echo "== all formulae of the macOS CI, with HOMEBREW_NO_INSTALL_UPGRADE=1"
+          HOMEBREW_NO_INSTALL_UPGRADE=1 brew install --dry-run $FORMULAE || true
