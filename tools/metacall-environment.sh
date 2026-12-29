@@ -900,14 +900,20 @@ sub_nodejs(){
 			$SUDO_CMD apk del .build-nodejs-python-deps
 		fi
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
-		# Install NodeJS (required for source build or NPM itself)
-		brew install node@22
-		# Make node 22 the default
-		brew link node@22 --force --overwrite
-		# Execute post install scripts
-		brew postinstall node@22
-		# Define node location
-		NODE_PREFIX=$(brew --prefix node@22)
+		# Use NodeJS 22 and NPM if they are already installed
+		if command -v npm >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" = "22" ]; then
+			# Define node location
+			NODE_PREFIX=$(dirname "$(dirname "$(command -v node)")")
+		else
+			# Install NodeJS (required for source build or NPM itself)
+			brew install node@22
+			# Make node 22 the default
+			brew link node@22 --force --overwrite
+			# Execute post install scripts
+			brew postinstall node@22
+			# Define node location
+			NODE_PREFIX=$(brew --prefix node@22)
+		fi
 
 		# Configure NodeJS paths
 		mkdir -p "$ROOT_DIR/build"
@@ -1056,8 +1062,11 @@ sub_java(){
 			$SUDO_CMD apk add --no-cache openjdk8 openjdk8-jre
 		fi
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
-		brew install openjdk@17
-		sudo ln -sfn $(brew --prefix openjdk@17)/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk-17.jdk
+		# Use Java 17 if it is already installed
+		if ! /usr/libexec/java_home -v 17 >/dev/null 2>&1; then
+			brew install openjdk@17
+			sudo ln -sfn $(brew --prefix openjdk@17)/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk-17.jdk
+		fi
 		JAVA_PREFIX=$(/usr/libexec/java_home -v 17)
 		mkdir -p "$ROOT_DIR/build"
 		CMAKE_CONFIG_PATH="$ROOT_DIR/build/CMakeConfig.txt"
