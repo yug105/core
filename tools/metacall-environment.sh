@@ -164,8 +164,8 @@ sub_base(){
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
 		# Install Xcode Command Line Tools (clang and macOS SDK) if they are not installed
 		if ! xcode-select -p >/dev/null 2>&1; then
-			xcode-select --install
 			echo "Finish the Xcode Command Line Tools installation and run this script again"
+			xcode-select --install
 			exit 1
 		fi
 		brew install cmake git wget gnupg ca-certificates
