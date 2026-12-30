@@ -901,7 +901,7 @@ sub_nodejs(){
 		fi
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
 		# Use NodeJS 22 and NPM if they are already installed
-		if command -v npm >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" = "22" ]; then
+		if [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" = "22" ] && [ -x "$(dirname "$(command -v node)")/npm" ]; then
 			# Define node location
 			NODE_PREFIX=$(dirname "$(dirname "$(command -v node)")")
 		else
