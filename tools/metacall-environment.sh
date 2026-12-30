@@ -1063,11 +1063,11 @@ sub_java(){
 		fi
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
 		# Use Java 17 if it is already installed
-		if ! /usr/libexec/java_home -v 17 >/dev/null 2>&1; then
+		if ! /usr/libexec/java_home --failfast -v 17 >/dev/null 2>&1; then
 			brew install openjdk@17
 			sudo ln -sfn $(brew --prefix openjdk@17)/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk-17.jdk
 		fi
-		JAVA_PREFIX=$(/usr/libexec/java_home -v 17)
+		JAVA_PREFIX=$(/usr/libexec/java_home --failfast -v 17)
 		mkdir -p "$ROOT_DIR/build"
 		CMAKE_CONFIG_PATH="$ROOT_DIR/build/CMakeConfig.txt"
 		echo "-DJAVA_HOME=$JAVA_PREFIX" >> $CMAKE_CONFIG_PATH
