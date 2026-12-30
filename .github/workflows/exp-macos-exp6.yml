@@ -1,10 +1,10 @@
-name: EXP macOS Intel exp5
+name: EXP macOS exp6
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - exp/macos-intel-exp5
+      - exp/macos-exp6
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,12 +17,28 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 4
       matrix:
-        os: [macos-15-intel, macos-26-intel]
+        os: [macos-15-intel, macos-26-intel, macos-15, macos-26]
         options: [
-          {build: debug, sanitizer: without-sanitizer}
+          {build: debug, sanitizer: without-sanitizer},
+          {build: debug, sanitizer: address-sanitizer},
+          {build: debug, sanitizer: thread-sanitizer},
+          {build: release, sanitizer: without-sanitizer}
         ]
+        exclude:
+          - os: macos-15-intel
+            options: {build: debug, sanitizer: address-sanitizer}
+          - os: macos-15-intel
+            options: {build: debug, sanitizer: thread-sanitizer}
+          - os: macos-15-intel
+            options: {build: release, sanitizer: without-sanitizer}
+          - os: macos-26-intel
+            options: {build: debug, sanitizer: address-sanitizer}
+          - os: macos-26-intel
+            options: {build: debug, sanitizer: thread-sanitizer}
+          - os: macos-26-intel
+            options: {build: release, sanitizer: without-sanitizer}
 
     env:
       NUGET_XMLDOC_MODE: skip
@@ -58,27 +74,29 @@ jobs:
         with:
           node-version: 22
 
-      - name: EXP check runner NodeJS 22 and Java 17
+      - name: EXP show runner NodeJS and Java
         run: |
           command -v node npm
           node --version
           npm --version
-          test "$(node -p 'process.versions.node.split(".")[0]')" = "22"
           /usr/libexec/java_home -V || true
-          JAVA_PREFIX=$(/usr/libexec/java_home -v 17)
-          echo "JAVA_PREFIX=$JAVA_PREFIX"
-          "$JAVA_PREFIX/bin/java" -version
-          "$JAVA_PREFIX/bin/javac" -version
-          ls "$JAVA_PREFIX/include/jni.h" "$JAVA_PREFIX/include/darwin/jni_md.h"
+          /usr/libexec/java_home --failfast -v 17 || echo "no runner Java 17, brew fallback expected"
+
+      - name: EXP check java_home failfast on a missing version
+        run: |
+          /usr/libexec/java_home -v 99 && echo "without failfast: exit 0"
+          if /usr/libexec/java_home --failfast -v 99; then echo "failfast did not fail"; exit 1; fi
+          echo "failfast fails as expected"
 
       - name: Export XCode SDK Root
         run: echo "SDKROOT=$(xcrun --sdk macosx --show-sdk-path)" >> $GITHUB_ENV
-          
+
       - name: EXP remove preinstalled brew llvm
         run: |
           brew list --versions llvm && brew uninstall --ignore-dependencies llvm || echo "llvm not preinstalled"
 
       - name: EXP remove runner Python 3.15 framework links
+        if: contains(matrix.os, 'intel')
         run: |
           find /usr/local/bin -lname "*Library/Frameworks/Python*.framework/Versions/3.15/*" -print | tee /tmp/exp-removed.txt | sudo xargs rm -f
           wc -l < /tmp/exp-removed.txt
@@ -87,6 +105,17 @@ jobs:
         run: sh ./tools/metacall-environment.sh $METACALL_INSTALL_OPTIONS
         env:
           METACALL_INSTALL_OPTIONS: base python nodejs typescript ruby java c wasm rpc file cobol go lua backtrace #netcore5 rust pack # clangformat v8rep51 coverage
+
+      - name: EXP check selected Java and NPM
+        run: |
+          grep -E -- '-D(JAVA_HOME|NPM_ROOT)=' build/CMakeConfig.txt
+          JAVA_PREFIX=$(sed -n 's/^-DJAVA_HOME=//p' build/CMakeConfig.txt)
+          NPM_DIR=$(sed -n 's/^-DNPM_ROOT=//p' build/CMakeConfig.txt)
+          "$JAVA_PREFIX/bin/javac" -version 2>&1 | tee /tmp/exp-javac.txt
+          grep -q '^javac 17\.' /tmp/exp-javac.txt
+          ls "$JAVA_PREFIX/include/jni.h" "$JAVA_PREFIX/include/darwin/jni_md.h"
+          test -x "$NPM_DIR/npm"
+          "$NPM_DIR/npm" --version
 
       - name: EXP show what brew installed
         run: brew list --versions node@22 openjdk@17 llvm wasmtime go || true
