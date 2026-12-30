@@ -162,6 +162,12 @@ sub_base(){
 			$SUDO_CMD apk add --no-cache g++ make git cmake wget gnupg ca-certificates
 		fi
 	elif [ "${OPERATIVE_SYSTEM}" = "Darwin" ]; then
+		# Install Xcode Command Line Tools (clang and macOS SDK) if they are not installed
+		if ! xcode-select -p >/dev/null 2>&1; then
+			xcode-select --install
+			echo "Finish the Xcode Command Line Tools installation and run this script again"
+			exit 1
+		fi
 		brew install cmake git wget gnupg ca-certificates
 	elif [ "${OPERATIVE_SYSTEM}" = "FreeBSD" ]; then
 		$SUDO_CMD pkg install -y cmake-core git gmake wget gnupg ca_root_nss
