@@ -132,6 +132,23 @@ jobs:
         env:
           METACALL_CONFIGURE_OPTIONS: ${{ matrix.options.build }} ${{ matrix.options.sanitizer }} scripts ports tests python nodejs typescript ruby java c wasm rpc file cobol go lua benchmarks install # netcore5 rust examples pack # v8 coverage
 
+      - name: EXP start hang watchdog
+        run: |
+          cat > /tmp/exp-watchdog.sh <<'EOF'
+          while true; do
+            sleep 60
+            ps -axo pid=,etime=,comm= | while read pid etime comm; do
+              case "$comm" in *metacall-*test*) ;; *) continue ;; esac
+              case "$etime" in *-*|*:*:*) ;; *) [ "${etime%%:*}" -ge 10 ] || continue ;; esac
+              [ -e /tmp/exp-hang-$pid.txt ] && continue
+              echo "$comm pid $pid running for $etime" > /tmp/exp-hang-$pid.txt
+              sudo lldb -p $pid --batch -o "thread backtrace all" >> /tmp/exp-hang-$pid.txt 2>&1
+              sudo sample $pid 3 >> /tmp/exp-hang-$pid.txt 2>&1
+            done
+          done
+          EOF
+          nohup bash /tmp/exp-watchdog.sh > /tmp/exp-watchdog.log 2>&1 &
+
       - name: Build
         working-directory: ./build
         run: |
@@ -139,3 +156,7 @@ jobs:
           bash ../tools/metacall-build.sh $METACALL_BUILD_OPTIONS
         env:
           METACALL_BUILD_OPTIONS: ${{ matrix.options.build }} tests install
+
+      - name: EXP show hung test backtraces
+        if: always()
+        run: cat /tmp/exp-watchdog.log /tmp/exp-hang-*.txt 2>/dev/null || echo "no hung tests"
