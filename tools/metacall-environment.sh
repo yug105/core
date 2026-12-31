@@ -168,7 +168,7 @@ sub_base(){
 			xcode-select --install
 			exit 1
 		fi
-		brew install cmake git wget gnupg ca-certificates
+		brew install cmake git wget
 	elif [ "${OPERATIVE_SYSTEM}" = "FreeBSD" ]; then
 		$SUDO_CMD pkg install -y cmake-core git gmake wget gnupg ca_root_nss
 
