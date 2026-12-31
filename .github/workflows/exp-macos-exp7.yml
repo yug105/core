@@ -91,6 +91,7 @@ jobs:
       - name: Set up the environment
         run: sh ./tools/metacall-environment.sh $METACALL_INSTALL_OPTIONS
         env:
+          HOMEBREW_NO_INSTALL_UPGRADE: ${{ contains(matrix.os, 'intel') && '1' || '0' }}
           METACALL_INSTALL_OPTIONS: base python nodejs typescript ruby java c wasm rpc file cobol go lua backtrace #netcore5 rust pack # clangformat v8rep51 coverage
 
       - name: EXP check selected Java and NPM
