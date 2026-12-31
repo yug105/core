@@ -102,7 +102,7 @@ jobs:
           "$NPM_DIR/npm" --version
 
       - name: EXP show what brew installed
-        run: brew list --versions node@22 openjdk@17 llvm wasmtime go || true
+        run: brew list --versions node@22 openjdk@17 llvm wasmtime go python@3.15 cmake git wget gnupg ca-certificates curl || true
 
       - name: EXP confirm brew llvm is absent
         run: |
