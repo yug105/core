@@ -1,10 +1,10 @@
-name: EXP macOS exp6
+name: EXP macOS exp8
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - exp/macos-exp6
+      - exp/macos-exp8
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -21,24 +21,8 @@ jobs:
       matrix:
         os: [macos-15-intel, macos-26-intel, macos-15, macos-26]
         options: [
-          {build: debug, sanitizer: without-sanitizer},
-          {build: debug, sanitizer: address-sanitizer},
-          {build: debug, sanitizer: thread-sanitizer},
-          {build: release, sanitizer: without-sanitizer}
+          {build: debug, sanitizer: without-sanitizer}
         ]
-        exclude:
-          - os: macos-15-intel
-            options: {build: debug, sanitizer: address-sanitizer}
-          - os: macos-15-intel
-            options: {build: debug, sanitizer: thread-sanitizer}
-          - os: macos-15-intel
-            options: {build: release, sanitizer: without-sanitizer}
-          - os: macos-26-intel
-            options: {build: debug, sanitizer: address-sanitizer}
-          - os: macos-26-intel
-            options: {build: debug, sanitizer: thread-sanitizer}
-          - os: macos-26-intel
-            options: {build: release, sanitizer: without-sanitizer}
 
     env:
       NUGET_XMLDOC_MODE: skip
